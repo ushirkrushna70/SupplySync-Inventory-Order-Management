@@ -1,0 +1,37 @@
+server:
+  port: 8081
+spring:
+  cache:
+    type: ${CACHE_TYPE:simple}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
+    producer:
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        max.block.ms: 3000
+  datasource:
+    url: jdbc:h2:file:./data/supplysync
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+app:
+  kafka:
+    enabled: ${KAFKA_ENABLED:false}
+  jwt:
+    secret: ${JWT_SECRET:change-this-development-secret-key-32chars-min}
+    minutes: 15
+  otp:
+    log: ${OTP_LOG:true}
+  seed: true
+management:
+  health:
+    mail:
+      enabled: false
+    redis:
+      enabled: false

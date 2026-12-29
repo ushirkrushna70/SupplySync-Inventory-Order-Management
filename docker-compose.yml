@@ -1,0 +1,54 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: supplysync
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-proot"]
+      interval: 5s
+      retries: 30
+  app:
+    build: .
+    environment:
+      SPRING_PROFILES_ACTIVE: mysql
+      DB_HOST: db
+      KAFKA_ENABLED: "true"
+      KAFKA_SERVERS: kafka:9092
+      CACHE_TYPE: redis
+      REDIS_HOST: redis
+      JWT_SECRET: replace-this-with-your-own-long-random-secret-value
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      kafka:
+        condition: service_started
+  redis:
+    image: redis:7-alpine
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+  notification:
+    build: ./notification-service
+    restart: on-failure
+    environment:
+      KAFKA_SERVERS: kafka:9092
+      JWT_SECRET: replace-this-with-your-own-long-random-secret-value
+    depends_on: [kafka]
+  gateway:
+    build: ./gateway
+    ports: ["8000:8000"]
+    environment:
+      CORE_URL: http://app:8081
+      NOTIFY_URL: http://notification:8082
+    depends_on: [app, notification]

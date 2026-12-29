@@ -1,0 +1,16 @@
+server:
+  port: 8000
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: notifications
+              uri: ${NOTIFY_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/notifications/**
+            - id: core
+              uri: ${CORE_URL:http://localhost:8081}
+              predicates:
+                - Path=/**
